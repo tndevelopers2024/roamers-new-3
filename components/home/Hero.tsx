@@ -39,16 +39,11 @@ export function Hero() {
       // Navigated back to the page: the preloader is already gone, skip the intro.
       if (document.documentElement.dataset.loaded === "true") return;
 
-      const photo = "[data-hero-photo]";
       const search = "[data-hero-search]";
-      gsap.set(photo, { scale: 1.28, transformOrigin: "50% 44%" });
       gsap.set(search, { autoAlpha: 0, y: -18 });
 
       const play = () => {
-        gsap
-          .timeline()
-          .to(photo, { scale: 1, duration: 2.6, ease: "expo.out" })
-          .to(search, { autoAlpha: 1, y: 0, duration: 0.9, ease: "power3.out" }, 0.9);
+        gsap.to(search, { autoAlpha: 1, y: 0, duration: 0.9, ease: "power3.out" });
       };
       window.addEventListener("roamers:loaded", play, { once: true });
       return () => window.removeEventListener("roamers:loaded", play);
