@@ -8,7 +8,7 @@ import { SearchOverlay } from "./SearchOverlay";
 
 const heroAlt = "";
 const heroDesktop = getImageProps({
-  src: "/images/hero/hero-desktop.jpg",
+  src: "/images/hero/hero-desktop.avif",
   alt: heroAlt,
   width: 3840,
   height: 2222,
