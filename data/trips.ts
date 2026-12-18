@@ -1,0 +1,236 @@
+import { legacy } from "./site";
+
+export type TripCategory = "backpacking" | "short-break" | "trek" | "international";
+
+export type Trip = {
+  id: string;
+  title: string;
+  image: string;
+  duration: string;
+  /** Starting city, shown as "Ex: …" */
+  from: string;
+  places: string;
+  /** Starting price per person. null = "Enquire" */
+  price: number | null;
+  href: string;
+  category: TripCategory;
+};
+
+/**
+ * Single source of truth for trip cards and search.
+ * Prices come from price.js on the PHP site; details from $trips_db in index.php.
+ */
+export const trips: Record<string, Trip> = {
+  tawang: {
+    id: "tawang",
+    title: "The Tawang Escape",
+    image: "/images/trips/tawang.avif",
+    duration: "7D / 6N",
+    from: "Guwahati",
+    places: "Guwahati, Tawang",
+    price: 19990,
+    href: legacy("tawang"),
+    category: "backpacking",
+  },
+  "leh-ladakh": {
+    id: "leh-ladakh",
+    title: "Leh Ladakh Grand Circuit",
+    image: "/images/trips/ladakh.avif",
+    duration: "8D / 7N",
+    from: "Leh",
+    places: "Leh-Ladakh",
+    price: 24990,
+    href: legacy("ladakh-circuit"),
+    category: "backpacking",
+  },
+  meghalaya: {
+    id: "meghalaya",
+    title: "Magical Meghalaya",
+    image: "/images/trips/meghalaya.avif",
+    duration: "6D / 5N",
+    from: "Guwahati",
+    places: "Guwahati, Shillong, Cherrapunjee",
+    price: 19990,
+    href: legacy("meghalaya"),
+    category: "backpacking",
+  },
+  varkala: {
+    id: "varkala",
+    title: "Varkala",
+    image: "/images/trips/varkala.jpg",
+    duration: "3D / 2N",
+    from: "Chennai / Trivandrum",
+    places: "Chennai – Trivandrum – Varkala",
+    price: 8490,
+    href: legacy("varkala-grouptrip"),
+    category: "short-break",
+  },
+  chikmagalur: {
+    id: "chikmagalur",
+    title: "Chikkamagaluru Backpacking",
+    image: "/images/trips/chikmagalur.avif",
+    duration: "3D / 2N",
+    from: "Chennai / Bangalore",
+    places: "Chikkamagaluru, Z Point, Hebbe Falls",
+    price: 8990,
+    href: legacy("chikmagalur"),
+    category: "short-break",
+  },
+  munnar: {
+    id: "munnar",
+    title: "Munnar with Kolukkumalai",
+    image: "/images/trips/munnar.jpg",
+    duration: "3D / 2N",
+    from: "Chennai",
+    places: "Munnar, Kolukkumalai",
+    price: 8499,
+    href: legacy("kolukkumalai-trek"),
+    category: "trek",
+  },
+  srilanka: {
+    id: "srilanka",
+    title: "Sri Lanka",
+    image: "/images/trips/srilanka.webp",
+    duration: "7D / 6N",
+    from: "Colombo",
+    places: "Sigiriya, Kandy, Ella, Galle, Bentota",
+    price: 43990,
+    href: legacy("srilanka"),
+    category: "international",
+  },
+  pondi: {
+    id: "pondi",
+    title: "Pondi Dive-in",
+    image: "/images/trips/pondicherry.jpg",
+    duration: "2D / 1N",
+    from: "Chennai",
+    places: "Pondicherry",
+    price: 4990,
+    href: legacy("pondicherry"),
+    category: "short-break",
+  },
+  valley: {
+    id: "valley",
+    title: "Valley of Flowers Trek",
+    image: "/images/trips/valley-of-flowers.jpg",
+    duration: "6D / 5N",
+    from: "Rishikesh",
+    places: "Rishikesh, Joshimath, Pulna",
+    price: 9990,
+    href: legacy("valley-of-flowers"),
+    category: "trek",
+  },
+  andaman: {
+    id: "andaman",
+    title: "Andaman Island Hopping",
+    image: "/images/trips/andaman.jpg",
+    duration: "6D / 5N",
+    from: "Port Blair",
+    places: "Port Blair, Ross Island, Havelock, Neil",
+    price: 29990,
+    href: legacy("andaman-group-trip"),
+    category: "backpacking",
+  },
+  kodaikanal: {
+    id: "kodaikanal",
+    title: "Kodaikanal Backpacking",
+    image: "/images/trips/kodaikanal.jpg",
+    duration: "3D / 2N",
+    from: "Chennai",
+    places: "Kodaikanal, Vattakanal, Poombarai",
+    price: 7990,
+    href: legacy("kodaikanal1"),
+    category: "short-break",
+  },
+  wayanad: {
+    id: "wayanad",
+    title: "Wonders of Wayanad",
+    image: "/images/trips/wayanad.avif",
+    duration: "3D / 2N",
+    from: "Chennai",
+    places: "Wayanad",
+    price: 7990,
+    href: legacy("wayanad"),
+    category: "short-break",
+  },
+  ooty: {
+    id: "ooty",
+    title: "Ooty, Queen of the Hills",
+    image: "/images/trips/ooty.jpg",
+    duration: "3D / 2N",
+    from: "Chennai / Coimbatore",
+    places: "Ooty, Pykara, Coonoor, Isha",
+    price: 7299,
+    href: legacy("ooty"),
+    category: "short-break",
+  },
+  spiti: {
+    id: "spiti",
+    title: "Spiti with Chandratal",
+    image: "/images/trips/spiti.avif",
+    duration: "7D / 6N",
+    from: "Delhi",
+    places: "Kalpa, Kaza, Chandratal",
+    price: 22990,
+    href: legacy("spiti-chandratal"),
+    category: "backpacking",
+  },
+  thailand: {
+    id: "thailand",
+    title: "Thailand Backpacking",
+    image: "/images/trips/thailand.jpg",
+    duration: "6D / 5N",
+    from: "Bangkok",
+    places: "Bangkok, Pattaya, Coral Island",
+    price: 39990,
+    href: legacy("trips"),
+    category: "international",
+  },
+  kerala: {
+    id: "kerala",
+    title: "Kerala Backpacking",
+    image: "/images/trips/kerala.jpg",
+    duration: "5D / 4N",
+    from: "Kochi",
+    places: "Munnar, Alleppey, Varkala",
+    price: 14490,
+    href: legacy("kerala"),
+    category: "backpacking",
+  },
+  "kerala-grand-circuit": {
+    id: "kerala-grand-circuit",
+    title: "Kerala Grand Circuit",
+    image: "/images/trips/kerala-grand-circuit.jpg",
+    duration: "7D / 6N",
+    from: "Kochi",
+    places: "Kochi, Athirappilly, Munnar, Vagamon, Varkala, Alleppey",
+    price: 22990,
+    href: legacy("kerala-grand-circuit"),
+    category: "backpacking",
+  },
+  kedarkantha: {
+    id: "kedarkantha",
+    title: "Kedarkantha Trek",
+    image: "/images/trips/kedarkantha.avif",
+    duration: "6D / 5N",
+    from: "Dehradun",
+    places: "Sankri, Juda Ka Talab, Kedarkantha Peak",
+    price: 8990,
+    href: legacy("kedarkantha"),
+    category: "trek",
+  },
+  yelagiri: {
+    id: "yelagiri",
+    title: "Yelagiri All-in-One",
+    image: "/images/trips/yelagiri.jpg",
+    duration: "2D / 1N",
+    from: "Chennai",
+    places: "Yelagiri",
+    price: 4990,
+    href: legacy("yelagiri"),
+    category: "short-break",
+  },
+};
+
+export const formatPrice = (price: number | null) =>
+  price === null ? "Enquire" : `₹${price.toLocaleString("en-IN")}`;
