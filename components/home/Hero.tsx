@@ -1,27 +1,17 @@
 "use client";
 
-import { getImageProps } from "next/image";
 import { useCallback, useRef, useState } from "react";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { Icon } from "@/components/ui/Icon";
 import { SearchOverlay } from "./SearchOverlay";
 
-const heroAlt = "";
-const heroDesktop = getImageProps({
-  src: "/images/hero/hero-desktop.avif",
-  alt: heroAlt,
-  width: 3840,
-  height: 2222,
-  sizes: "100vw",
-}).props.srcSet;
-const { srcSet, src, width, height, sizes, decoding } = getImageProps({
+const heroDesktop = "/images/hero/hero-desktop.avif";
+const heroMobile = {
   src: "/images/hero/hero-mobile.avif",
-  alt: heroAlt,
   width: 1000,
   height: 1250,
-  sizes: "100vw",
-}).props;
-const heroMobile = { srcSet, src, width, height, sizes, decoding };
+  decoding: "async" as const,
+};
 
 /**
  * The circle of travellers floating in the sea is the brand's signature photo,
