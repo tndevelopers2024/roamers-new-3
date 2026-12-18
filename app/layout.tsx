@@ -64,7 +64,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <Header />
-        <main id="main">{children}</main>
+        <div className="bg-foam">
+          <main id="main">{children}</main>
+        </div>
         <Footer year={year} />
         <WhatsAppFloat />
 

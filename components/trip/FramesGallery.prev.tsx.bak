@@ -1,0 +1,221 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { Icon } from "@/components/ui/Icon";
+
+type Frame = { src: string; alt: string; caption: string };
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * Coverflow gallery: the centre photo is sharp and upright, the rest tilt away
+ * and blur. Drag, swipe, use the arrows or ← → to move; tap the centre photo to
+ * open it large, with a caption and a Close button.
+ */
+export function FramesGallery({ frames }: { frames: Frame[] }) {
+  const n = frames.length;
+  const stage = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const pos = useRef({ v: Math.floor(n / 2) });
+  const drag = useRef({ id: -1, x: 0, start: 0, moved: false, lastX: 0, lastT: 0, vel: 0 });
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const lastFocus = useRef<HTMLElement | null>(null);
+  const [active, setActive] = useState(Math.floor(n / 2));
+  const [open, setOpen] = useState<number | null>(null);
+
+  const render = useCallback(() => {
+    const cw = cards.current[0]?.offsetWidth ?? 280;
+    const p = pos.current.v;
+    cards.current.forEach((el, i) => {
+      if (!el) return;
+      const d = i - p;
+      const a = Math.abs(d);
+      const sign = Math.sign(d);
+      const near = Math.min(a, 1);
+      const x = sign * (near * 0.78 + Math.max(a - 1, 0) * 0.36) * cw;
+      const scale = 1 - near * 0.2 - Math.min(Math.max(a - 1, 0), 2) * 0.04;
+      el.style.transform = `translate3d(${x}px,0,${-near * 120}px) rotateY(${-sign * near * 38}deg) scale(${scale})`;
+      el.style.filter = a < 0.05 ? "none" : `blur(${Math.min(a, 2.5) * 2.2}px)`;
+      el.style.opacity = String(clamp(1 - Math.max(a - 0.2, 0) * 0.2, 0.25, 1));
+      el.style.zIndex = String(100 - Math.round(a * 10));
+    });
+  }, []);
+
+  const goTo = useCallback(
+    (target: number, velocityBoost = 0) => {
+      const t = clamp(Math.round(target + velocityBoost), 0, n - 1);
+      setActive(t);
+      gsap.killTweensOf(pos.current);
+      if (prefersReducedMotion()) {
+        pos.current.v = t;
+        render();
+        return;
+      }
+      gsap.to(pos.current, { v: t, duration: 0.7, ease: "power3.out", onUpdate: render });
+    },
+    [n, render],
+  );
+
+  useEffect(() => {
+    render();
+    const ro = new ResizeObserver(render);
+    if (stage.current) ro.observe(stage.current);
+    const el = stage.current;
+    const state = pos.current;
+    // Horizontal trackpad scrolls move the gallery; vertical ones scroll the page.
+    let wheelTimer: ReturnType<typeof setTimeout>;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      gsap.killTweensOf(pos.current);
+      pos.current.v = clamp(pos.current.v + e.deltaX / 260, 0, n - 1);
+      render();
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => goTo(pos.current.v), 120);
+    };
+    el?.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      ro.disconnect();
+      el?.removeEventListener("wheel", onWheel);
+      clearTimeout(wheelTimer);
+      gsap.killTweensOf(state);
+    };
+  }, [render, goTo, n]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (open !== null) return;
+    gsap.killTweensOf(pos.current);
+    drag.current = { id: e.pointerId, x: e.clientX, start: pos.current.v, moved: false, lastX: e.clientX, lastT: e.timeStamp, vel: 0 };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) > 6) {
+      d.moved = true;
+      stage.current?.setPointerCapture(e.pointerId);
+    }
+    if (!d.moved) return;
+    const cw = cards.current[0]?.offsetWidth ?? 280;
+    pos.current.v = clamp(d.start - dx / (cw * 0.78), -0.3, n - 0.7);
+    const dt = Math.max(e.timeStamp - d.lastT, 1);
+    d.vel = ((d.lastX - e.clientX) / (cw * 0.78)) / (dt / 16);
+    d.lastX = e.clientX;
+    d.lastT = e.timeStamp;
+    render();
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (d.id !== e.pointerId) return;
+    d.id = -1;
+    if (d.moved) goTo(pos.current.v, clamp(d.vel * 6, -2, 2));
+  };
+
+  const onCardClick = (i: number) => {
+    if (drag.current.moved) {
+      drag.current.moved = false;
+      return;
+    }
+    if (i === active) {
+      lastFocus.current = document.activeElement as HTMLElement;
+      setOpen(i);
+    } else goTo(i);
+  };
+
+  const close = useCallback(() => {
+    setOpen(null);
+    lastFocus.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (open === null) return;
+    closeBtn.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (open !== null) return;
+    if (e.key === "ArrowLeft") goTo(active - 1);
+    if (e.key === "ArrowRight") goTo(active + 1);
+  };
+
+  const shown = open ?? active;
+
+  return (
+    <div
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="Andaman photo gallery"
+      onKeyDown={onKeyDown}
+      className="relative mx-auto mt-10 max-w-7xl px-5 sm:px-8"
+    >
+      {/* Coverflow stage */}
+      <div
+        ref={stage}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        inert={open !== null}
+        className={`relative flex h-[26rem] cursor-grab touch-pan-y select-none items-center justify-center transition-opacity duration-300 [perspective:1400px] active:cursor-grabbing sm:h-[32rem] ${
+          open !== null ? "opacity-0" : "opacity-100"
+        }`}
+      >
+        {frames.map((f, i) => (
+          <div
+            key={f.src}
+            ref={(el) => {
+              cards.current[i] = el;
+            }}
+            className="absolute w-[56vw] max-w-[17rem] will-change-transform sm:w-72 lg:w-80"
+          >
+            <button
+              type="button"
+              onClick={() => onCardClick(i)}
+              aria-label={i === active ? `Open ${f.caption}` : `Show ${f.caption}`}
+              aria-current={i === active}
+              className="relative block aspect-[3/4.2] w-full overflow-hidden rounded-2xl bg-sand-100 shadow-[0_30px_60px_-30px_rgba(12,53,66,0.6)]"
+            >
+              <Image src={f.src} alt={f.alt} fill draggable={false} sizes="320px" className="pointer-events-none object-cover" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Controls */}
+      <div className={`mt-2 flex items-center justify-center gap-4 transition-opacity ${open !== null ? "opacity-0" : ""}`} aria-hidden={open !== null}>
+        <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous photo" className="grid h-12 w-12 place-items-center rounded-full bg-pine text-white transition-colors hover:bg-lagoon-700 disabled:opacity-30">
+          <Icon name="arrowLeft" />
+        </button>
+        <p className="min-w-40 text-center font-bold" aria-live="polite">
+          {frames[active].caption}
+          <span className="ml-2 text-sm font-semibold text-pine-500">
+            {active + 1} / {n}
+          </span>
+        </p>
+        <button type="button" onClick={() => goTo(active + 1)} disabled={active === n - 1} aria-label="Next photo" className="grid h-12 w-12 place-items-center rounded-full bg-pine text-white transition-colors hover:bg-lagoon-700 disabled:opacity-30">
+          <Icon name="arrowRight" />
+        </button>
+      </div>
+
+      {/* Expanded photo */}
+      {open !== null && (
+        <div role="dialog" aria-label={frames[shown].caption} className="absolute inset-0 flex animate-[fade-in_0.3s_ease-out] flex-col items-center justify-center bg-white px-5">
+          <div className="relative aspect-[3/4.2] h-[22rem] overflow-hidden rounded-2xl shadow-[0_30px_60px_-30px_rgba(12,53,66,0.6)] sm:h-[28rem]">
+            <Image src={frames[shown].src} alt={frames[shown].alt} fill sizes="(min-width: 640px) 360px, 90vw" className="object-cover" />
+          </div>
+          <div className="mt-4 flex w-[calc(22rem*0.714)] items-center justify-between gap-4 sm:w-[calc(28rem*0.714)]">
+            <p className="text-sm font-bold uppercase tracking-widest">{frames[shown].caption}</p>
+            <button ref={closeBtn} type="button" onClick={close} className="rounded-md border-2 border-pine/20 px-3 py-1 text-sm font-bold transition-colors hover:bg-pine hover:text-white">
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

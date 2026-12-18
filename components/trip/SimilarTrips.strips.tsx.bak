@@ -1,0 +1,101 @@
+"use client";
+
+import Image from "next/image";
+import { useState, useSyncExternalStore } from "react";
+import { formatPrice, type Trip } from "@/data/trips";
+
+const fade = (from: number, to: number) => {
+  const m = `linear-gradient(to bottom, transparent ${from}%, #000 ${to}%)`;
+  return { maskImage: m, WebkitMaskImage: m };
+};
+
+/**
+ * Frosted-glass fade: the photo blurs a little more at each step toward the bottom edge,
+ * with no box or colour gradient. Stacked backdrop-blur layers, each masked to start lower down.
+ */
+function ProgressiveBlur() {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 bottom-0 -z-10">
+      {[0.5, 1, 1.5, 2.5, 4].map((px, k) => (
+        <span
+          key={px}
+          className="absolute inset-0"
+          style={{ backdropFilter: `blur(${px}px)`, WebkitBackdropFilter: `blur(${px}px)`, ...fade(k * 15, k * 15 + 25) }}
+        />
+      ))}
+      {/* A light tint at the very bottom keeps white text readable on bright photos */}
+      <span className="absolute inset-0 bg-pine/15" style={fade(35, 100)} />
+    </span>
+  );
+}
+
+/**
+ * Expanding card row. On desktop the card under the pointer (or keyboard focus)
+ * widens to show its details while the others narrow to a strip. Below desktop
+ * the cards sit in a swipeable row with their details always showing.
+ */
+const subscribeNarrow = (cb: () => void) => {
+  const mq = window.matchMedia("(max-width: 1023.98px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
+export function SimilarTrips({ trips }: { trips: Trip[] }) {
+  const [active, setActive] = useState(0);
+  // Below desktop there is no hover, so every card shows the light face with its details.
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia("(max-width: 1023.98px)").matches, () => false);
+
+  return (
+    <ul className="rail -mx-5 mt-10 flex gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0">
+      {trips.map((t, i) => {
+        const on = i === active;
+        return (
+          <li
+            key={t.id}
+            data-active={on}
+            data-light={on || narrow}
+            onMouseEnter={() => setActive(i)}
+            onFocus={() => setActive(i)}
+            style={{ flexGrow: on ? 2.2 : 1 }}
+            className="group relative h-[34rem] w-[78vw] max-w-[22rem] shrink-0 overflow-hidden bg-pine transition-[flex-grow,background-color] duration-700 ease-out-expo data-[light=true]:bg-white sm:w-[22rem] lg:h-[36rem] lg:w-auto lg:max-w-none lg:shrink lg:basis-0"
+          >
+            <a href={t.href} className="absolute inset-0 block" aria-label={`${t.title}, ${t.duration}, from ${formatPrice(t.price)}`}>
+              <span className="absolute inset-0 overflow-hidden transition-[inset,border-radius] duration-700 ease-out-expo group-data-[light=true]:bottom-[14.5rem] group-data-[light=true]:left-[7px] group-data-[light=true]:right-[7px] group-data-[light=true]:top-[7px] group-data-[light=true]:rounded-2xl">
+                <Image
+                  src={t.image}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 520px, 74vw"
+                  className="object-cover"
+                />
+              </span>
+
+              <span className="absolute inset-x-0 bottom-0 isolate flex flex-col p-5 pt-3 text-white transition-colors duration-500 lg:p-6 lg:pt-4 group-data-[light=true]:px-[19px] group-data-[light=true]:pb-5 group-data-[light=true]:text-pine">
+                <span className="transition-opacity duration-500 group-data-[light=true]:opacity-0"><ProgressiveBlur /></span>
+                <span className="text-[13px] uppercase tracking-[0.18em] text-white/75 transition-colors duration-500 group-data-[light=true]:text-pine/60">{t.duration}</span>
+                <h3 className="mt-1 text-2xl leading-tight text-white transition-colors duration-500 lg:text-[1.65rem] lg:group-data-[active=false]:text-lg group-data-[light=true]:text-pine">
+                  {t.title}
+                </h3>
+
+                {/* Details: always shown below desktop; revealed on the open card at desktop */}
+                <span className="mt-3 flex flex-col gap-4 transition-opacity duration-500 lg:group-data-[active=false]:pointer-events-none lg:group-data-[active=false]:h-0 lg:group-data-[active=false]:overflow-hidden lg:group-data-[active=false]:opacity-0">
+                  <span className="text-[15px] leading-snug text-white/85 transition-colors duration-500 group-data-[light=true]:text-pine/70">{t.places}</span>
+                  <span className="flex items-end justify-between gap-4 border-t border-white/25 pt-4 transition-colors duration-500 group-data-[light=true]:border-pine/15">
+                    <span className="text-[15px] text-white/80 transition-colors duration-500 group-data-[light=true]:text-pine/70">
+                      Ex: {t.from}
+                      <span className="mt-0.5 block text-xl text-white transition-colors duration-500 group-data-[light=true]:text-pine">
+                        <span className="text-[13px] text-white/70 transition-colors duration-500 group-data-[light=true]:text-pine/60">Starts at </span>
+                        {formatPrice(t.price)}
+                      </span>
+                    </span>
+                    <span className="pill whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-pine transition-colors duration-500 group-data-[light=true]:bg-pine group-data-[light=true]:text-white">View trip</span>
+                  </span>
+                </span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

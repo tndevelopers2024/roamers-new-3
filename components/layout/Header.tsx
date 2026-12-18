@@ -1,192 +1,147 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { nav, site } from "@/data/site";
-import { Icon } from "@/components/ui/Icon";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import {
+  IconMenuDeep,
+  IconX,
+} from "@tabler/icons-react";
+import { site } from "@/data/site";
+import { MenuPanel } from "./MenuPanel";
+import { items } from "./menuData";
+import { cn } from "@/lib/utils";
+import {
+  Navbar,
+  NavBody,
+  NavItems,
+  MobileNav,
+  MobileNavHeader,
+  MobileNavMenu,
+  MobileNavToggle,
+  NavbarLogo,
+  NavbarButton,
+} from "@/components/ui/resizable-navbar";
 
+// Shared classes for the full-screen menu.
+const curtain =
+  "fixed inset-x-0 top-0 z-40 hidden h-dvh transition-[clip-path,visibility] duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] motion-reduce:transition-none lg:block";
+/**
+ * Site header: see-through and as long as the banner at the top of the page, easing into a
+ * shorter frosted white pill once you scroll. (The previous header is kept in Header.prev.tsx.bak.)
+ */
 export function Header() {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  // Desktop full-screen menu, opened by the Menu button.
+  const [menu, setMenu] = useState(false);
+  // The Andaman page has its own enquiry form; other pages book over WhatsApp.
+  const bookHref = usePathname() === "/andaman-group-trip" ? "#enquire" : site.whatsapp;
 
   useEffect(() => {
     if (!open) return;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        toggleRef.current?.focus();
-      }
-    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const linkClass =
-    "rounded-full px-3 py-2 text-[0.95rem] font-semibold text-pine transition-colors hover:bg-white/30";
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    const onResize = () => window.innerWidth < 1024 && setMenu(false);
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      root.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [menu]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
+    <>
+      {/* Full-screen menu (before Navbar, so the header bar stays on top of it): a dark sheet drops
+          first with the footer's blue right behind it, then the links rise in one by one. */}
       <div
-        className={`relative bg-lagoon transition-[padding,box-shadow] duration-500 ease-out-expo ${
-          scrolled ? "py-2 shadow-[0_6px_24px_-12px_rgba(12,53,66,0.45)]" : "py-3 lg:py-4"
-        }`}
+        aria-hidden
+        className={cn(curtain, "bg-pine", menu ? "visible [clip-path:inset(0_0_0_0)]" : "invisible delay-150 [clip-path:inset(0_0_100%_0)]")}
+      />
+      <div
+        id="header-menu"
+        className={cn(curtain, "overflow-y-auto bg-lagoon text-white", menu ? "visible delay-150 [clip-path:inset(0_0_0_0)]" : "invisible [clip-path:inset(0_0_100%_0)]")}
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
-          {/* Left: trip links (desktop) */}
-          <nav aria-label="Trips" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
-              {nav.primary.map((l) => (
-                <li key={l.label}>
-                  <a className={linkClass} href={l.href}>
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        <MenuPanel shown={menu} bookHref={bookHref} onNavigate={() => setMenu(false)} />
+      </div>
 
-          {/* Logo: hangs below the bar on a notch, like the current site */}
-          <Link
-            href="/"
-            aria-label="Roamers home"
-            className="relative order-first flex h-12 w-12 items-center lg:order-none lg:h-14 lg:w-32"
+    <Navbar className="fixed top-0">
+      {/* Desktop: 1rem wider than the Andaman banner on each side, so the logo and button line up with its edges. */}
+      <NavBody
+        className={cn(
+          "mt-3 w-[min(83rem,calc(100%-1rem))] min-w-0 max-w-none px-4 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-x-3 [&>a]:justify-self-start transition-[width,background-color,box-shadow] duration-700 ease-[cubic-bezier(0.45,0,0.15,1)] data-scrolled:w-[min(64rem,calc(100%-2rem))] motion-reduce:transition-none",
+          menu &&
+            "!bg-transparent !shadow-none data-scrolled:w-[min(83rem,calc(100%-1rem))] [&>a_img:last-child]:brightness-0 [&>a_img:last-child]:invert",
+        )}
+      >
+        <NavbarLogo />
+        <NavItems items={items} className={cn("static whitespace-nowrap [&>a]:px-2 xl:[&>a]:px-3", menu && "invisible")} />
+        <div className="relative z-20 flex shrink-0 items-center gap-3 justify-self-end xl:gap-4">
+          <button
+            type="button"
+            onClick={() => setMenu((m) => !m)}
+            aria-expanded={menu}
+            aria-controls="header-menu"
+            className={cn(
+              "group flex cursor-pointer items-center gap-3 rounded-full px-5 py-2.5 font-display text-base font-semibold transition-colors",
+              menu ? "bg-white/25 text-white hover:bg-white/35" : "bg-lagoon text-white hover:bg-lagoon/85",
+            )}
           >
-            {/* The notch the logo hangs in; folds away once you scroll */}
-            <span
-              aria-hidden="true"
-              style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
-              className={`absolute left-1/2 top-1/2 hidden h-[6.5rem] w-72 -translate-x-1/2 origin-top bg-lagoon transition-all duration-500 ease-out-expo lg:block ${
-                scrolled ? "scale-y-0 opacity-0" : "scale-y-100 opacity-100"
-              }`}
-            />
-            <Image
-              src="/images/brand/logo-pin.png"
-              alt=""
-              width={311}
-              height={413}
-              unoptimized
-              preload
-              className={`h-auto drop-shadow-[0_6px_10px_rgba(12,53,66,0.25)] transition-all duration-500 ease-out-expo lg:absolute lg:left-1/2 lg:-translate-x-1/2 ${
-                scrolled ? "w-9 lg:top-1/2 lg:w-10 lg:-translate-y-1/2" : "w-9 lg:-top-1 lg:w-[4.6rem] lg:translate-y-0"
-              }`}
-            />
-          </Link>
+            {menu ? "Close" : "Menu"}
+            {/* after the word: three stepped lines that turn into a cross while the menu is open */}
+            <span aria-hidden className="relative grid size-5 place-items-center">
+              <IconMenuDeep
+                size={20}
+                stroke={2.2}
+                className={cn("absolute transition-all duration-500 ease-out-expo motion-reduce:transition-none", menu ? "rotate-90 scale-0 opacity-0" : "group-hover:translate-x-0.5")}
+              />
+              <IconX
+                size={20}
+                stroke={2.2}
+                className={cn("absolute transition-all duration-500 ease-out-expo motion-reduce:transition-none", menu ? "group-hover:rotate-90" : "-rotate-90 scale-0 opacity-0")}
+              />
+            </span>
+          </button>
+        </div>
+      </NavBody>
 
-          {/* Right: community, contact, socials, phone (desktop) */}
-          <div className="hidden items-center justify-end gap-1 lg:flex">
-            {nav.secondary.map((l) => (
-              <a key={l.label} className={linkClass} href={l.href}>
-                {l.label}
-              </a>
-            ))}
+      {/* Mobile */}
+      <MobileNav className="mt-2">
+        <MobileNavHeader className="px-4">
+          <NavbarLogo />
+          <MobileNavToggle isOpen={open} onClick={() => setOpen((o) => !o)} />
+        </MobileNavHeader>
+
+        <MobileNavMenu isOpen={open} onClose={() => setOpen(false)} className="border border-pine/10 bg-white">
+          {items.map((l) => (
             <a
-              href={site.instagram}
-              aria-label="Roamers on Instagram"
-              className="grid h-10 w-10 place-items-center rounded-full text-pine transition-colors hover:bg-white/30"
+              key={l.name}
+              href={l.link}
+              onClick={() => setOpen(false)}
+              className="block w-full border-b border-pine/10 py-3 font-display text-2xl text-pine"
             >
-              <Icon name="instagram" />
+              {l.name}
             </a>
-            <a
-              href={`mailto:${site.email}`}
-              aria-label={`Email ${site.email}`}
-              className="grid h-10 w-10 place-items-center rounded-full text-pine transition-colors hover:bg-white/30"
-            >
-              <Icon name="mail" />
-            </a>
-            <a
-              href={site.phoneHref}
-              className="ml-2 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-pine shadow-sm transition-transform hover:-translate-y-0.5"
-            >
-              <Icon name="phone" size={16} />
+          ))}
+          <div className="flex w-full flex-col gap-3">
+            <NavbarButton href={site.whatsapp} variant="dark" className="w-full rounded-full bg-pine py-3 shadow-none">
+              Chat on WhatsApp
+            </NavbarButton>
+            <NavbarButton href={site.phoneHref} variant="primary" className="w-full rounded-full border border-pine/20 bg-white py-3 text-pine shadow-none">
               {site.phone}
-            </a>
+            </NavbarButton>
           </div>
-
-          {/* Mobile: call + menu */}
-          <div className="flex items-center justify-end gap-2 lg:hidden">
-            <a
-              href={site.phoneHref}
-              aria-label={`Call ${site.phone}`}
-              className="grid h-11 w-11 place-items-center rounded-full bg-white/35 text-pine"
-            >
-              <Icon name="phone" />
-            </a>
-            <button
-              ref={toggleRef}
-              type="button"
-              aria-expanded={open}
-              aria-controls="mobile-menu"
-              aria-label={open ? "Close menu" : "Open menu"}
-              onClick={() => setOpen((o) => !o)}
-              className="grid h-11 w-11 place-items-center rounded-full bg-pine text-white"
-            >
-              <Icon name={open ? "close" : "menu"} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile menu */}
-      <div
-        id="mobile-menu"
-        hidden={!open}
-        className="fixed inset-x-0 bottom-0 top-[60px] overflow-y-auto bg-lagoon-50 px-6 pb-10 pt-8 lg:hidden"
-      >
-        <nav aria-label="Mobile">
-          <ul className="space-y-1">
-            {[...nav.primary, ...nav.secondary].map((l, i) => (
-              <li
-                key={l.label}
-                className="motion-safe:animate-[menu-in_0.5s_var(--ease-out-expo)_both]"
-                style={{ animationDelay: `${60 + i * 50}ms` }}
-              >
-                <a
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="block border-b border-pine/10 py-4 font-display text-3xl font-semibold tracking-tight text-pine"
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="mt-10 grid gap-3">
-          <a
-            href={site.whatsapp}
-            className="flex items-center justify-center gap-2 rounded-full bg-pine px-5 py-4 font-bold text-white"
-          >
-            Chat on WhatsApp
-          </a>
-          <div className="flex gap-3">
-            <a
-              href={`mailto:${site.email}`}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border border-pine/20 px-5 py-3 font-semibold"
-            >
-              <Icon name="mail" size={18} /> Email
-            </a>
-            <a
-              href={site.instagram}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border border-pine/20 px-5 py-3 font-semibold"
-            >
-              <Icon name="instagram" size={18} /> Instagram
-            </a>
-          </div>
-        </div>
-      </div>
-    </header>
+        </MobileNavMenu>
+      </MobileNav>
+    </Navbar>
+    </>
   );
 }

@@ -19,7 +19,7 @@
   --color-pine: #0c3542;
   --color-pine-700: #154a5b;
   --color-pine-500: #4a6e7a;
-  --color-foam: #f3fafc;
+  --color-foam: #ffffff;
   --color-sand: #e0ae84;
   --color-sand-200: #efd2b6;
   --color-sand-100: #f8ebdd;
@@ -209,4 +209,86 @@
   top: -10px;
   left: 80px;
   transform: rotate(45deg);
+}
+
+/* /andaman-group-trip only: headings use the font set in that page, body text uses DM Sans (set up in that page's file).
+   Unlayered on purpose so it beats the font-bold / tracking utilities on each heading. */
+.andaman-page {
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 450;
+}
+.andaman-page :is(h1, h2, h3),
+.andaman-page :is(h1, h2, h3)[class] {
+  font-family: var(--font-heading), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+/* Lighter bold text elsewhere on the page (buttons, chips, labels) */
+.andaman-page .font-bold,
+.andaman-page .font-extrabold {
+  font-weight: 600;
+}
+.andaman-page .font-semibold {
+  font-weight: 500;
+}
+
+/* Reference look: light capitals for main headings, small spaced labels, italic serif accents */
+.andaman-page .caps,
+.andaman-page :is(h1, h2, h3).caps {
+  text-transform: uppercase;
+  letter-spacing: 0;
+  word-spacing: -0.12em;
+}
+.andaman-page .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-lagoon-700);
+}
+.andaman-page .serif-accent {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--color-lagoon-700);
+}
+/* Itinerary day titles sit in a span inside the heading button, so they need the heading look set directly */
+.andaman-page .day-title {
+  font-family: var(--font-heading), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+/* One look for every description on the page: size, line height, colour and weight */
+.andaman-page .desc {
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: 450;
+  color: color-mix(in srgb, var(--color-pine) 82%, transparent);
+}
+/* Text inside buttons, pills, chips and tabs: same size and weight as descriptions */
+.andaman-page .pill {
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+/* Anything else set in the display style on this page (FAQ questions, prices, card titles) uses the heading font too */
+.andaman-page .font-display {
+  font-family: var(--font-heading), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+/* Marcellus has a single weight, so thicken it slightly with a hairline stroke in the text colour */
+.andaman-page :is(h1, h2, h3),
+.andaman-page :is(h1, h2, h3)[class],
+.andaman-page .font-display,
+.andaman-page .day-title {
+  -webkit-text-stroke: 0.5px currentColor;
+}
+
+/* gentle bobbing for the stat chips in the footer */
+@keyframes footer-float {
+  50% {
+    translate: 0 -14px;
+  }
 }

@@ -36,8 +36,8 @@ export const nav = {
     { label: "Short break trips", href: legacy("shortbreak-trips") },
   ],
   secondary: [
-    { label: "Community", href: "#stories" },
-    { label: "Contact", href: "#contact" },
+    { label: "Community", href: "#reviews" },
+    { label: "Contact", href: "#enquire" },
   ],
 } as const;
 
@@ -47,7 +47,7 @@ export const footerLinks = [
     links: [
       { label: "Kerala", href: legacy("kerala") },
       { label: "Leh Ladakh", href: legacy("ladakh-circuit") },
-      { label: "Andaman Islands", href: legacy("andaman-group-trip") },
+      { label: "Andaman Islands", href: "/andaman-group-trip" },
       { label: "Meghalaya", href: legacy("meghalaya") },
       { label: "Spiti Valley", href: legacy("spiti-chandratal") },
     ],
@@ -66,7 +66,7 @@ export const footerLinks = [
     heading: "Help",
     links: [
       { label: "FAQs", href: "#faq" },
-      { label: "Contact us", href: "#contact" },
+      { label: "Contact us", href: "#enquire" },
       { label: "Cancellation policy", href: legacy("cancellation-policy") },
     ],
   },

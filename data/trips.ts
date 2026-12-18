@@ -128,7 +128,7 @@ export const trips: Record<string, Trip> = {
     from: "Port Blair",
     places: "Port Blair, Ross Island, Havelock, Neil",
     price: 29990,
-    href: legacy("andaman-group-trip"),
+    href: "/andaman-group-trip",
     category: "backpacking",
   },
   kodaikanal: {
